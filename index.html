@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>NACHOAN • AR Hologram Menu</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
+    />
+    <link rel="stylesheet" href="./css/style.css" />
+
+    <!-- A-Frame & MindAR.js CDN Stabil -->
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+
+    <!-- Data Menu & Logika Aplikasi -->
+    <script src="./js/menu-data.js"></script>
+    <script src="./js/app.js"></script>
+  </head>
+  <body>
+    <!-- Scene AR MindAR + A-Frame -->
+    <div class="ar-stage" aria-hidden="true">
+      <a-scene
+        id="ar-scene"
+        mindar-image="imageTargetSrc: ./assets/targets/targets.mind; autoStart: true; uiScanning: no; uiLoading: no; filterMinCF: 0.0001; filterBeta: 0.001;"
+        color-space="sRGB"
+        renderer="colorManagement: true, physicallyCorrectLights"
+        vr-mode-ui="enabled: false"
+        device-orientation-permission-ui="enabled: false"
+      >
+        <a-assets timeout="25000">
+          <a-asset-item
+            id="model-0"
+            src="./assets/models/BeefyNacho.glb"
+          ></a-asset-item>
+          <a-asset-item
+            id="model-1"
+            src="./assets/models/CheezyCorn.glb"
+          ></a-asset-item>
+          <a-asset-item
+            id="model-2"
+            src="./assets/models/ChocoNanaCheese.glb"
+          ></a-asset-item>
+        </a-assets>
+
+        <!-- Pencahayaan hangat agar tekstur makanan menggugah selera -->
+        <a-light type="ambient" color="#ffffff" intensity="1.2"></a-light>
+        <a-light
+          type="hemisphere"
+          color="#fffaf3"
+          groundColor="#fde68a"
+          intensity="0.7"
+        ></a-light>
+        <a-light
+          type="directional"
+          color="#fff6eb"
+          intensity="1.4"
+          position="1.5 3 2"
+        ></a-light>
+        <a-light
+          type="directional"
+          color="#ffe4b5"
+          intensity="0.45"
+          position="-2 1 -1.5"
+        ></a-light>
+
+        <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+        <!-- Target 0: Beefy Nacho -->
+        <a-entity
+          class="menu-target"
+          data-target-index="0"
+          mindar-image-target="targetIndex: 0"
+        >
+          <a-entity class="hologram-stage" rotation="90 0 0">
+            <!-- Pedestal hologram hangat (Cheddar Amber & Crimson) -->
+            <a-circle
+              radius="0.58"
+              rotation="-90 0 0"
+              material="color: #fde68a; shader: flat; opacity: 0.22; transparent: true; side: double;"
+              animation="property: material.opacity; from: 0.16; to: 0.34; dir: alternate; dur: 1600; easing: easeInOutSine; loop: true"
+            ></a-circle>
+            <a-ring
+              radius-inner="0.57"
+              radius-outer="0.63"
+              rotation="-90 0 0"
+              material="color: #f59e0b; shader: flat; opacity: 0.9; transparent: true; side: double;"
+              animation="property: scale; from: 0.97 0.97 0.97; to: 1.04 1.04 1.04; dir: alternate; dur: 1600; easing: easeInOutSine; loop: true"
+            ></a-ring>
+            <a-ring
+              radius-inner="0.43"
+              radius-outer="0.455"
+              position="0 0.02 0"
+              rotation="-90 0 0"
+              material="color: #c6181f; shader: flat; opacity: 0.85; transparent: true; side: double;"
+            ></a-ring>
+
+            <!-- Model Makanan 3D diperbesar & melayang -->
+            <a-entity
+              class="hologram-float"
+              position="0 0.12 0"
+              animation__float="property: position; from: 0 0.10 0; to: 0 0.20 0; dir: alternate; dur: 2200; easing: easeInOutSine; loop: true"
+            >
+              <a-entity class="hologram-manual">
+                <a-entity
+                  class="hologram-spin"
+                  animation__spin="property: rotation; from: 0 0 0; to: 0 360 0; dur: 12000; easing: linear; loop: true"
+                >
+                  <a-entity
+                    gltf-model="#model-0"
+                    auto-normalize="targetSize: 1.28"
+                  ></a-entity>
+                </a-entity>
+              </a-entity>
+            </a-entity>
+
+            <!-- Garis penghubung pedestal ke panel hologram detail menu -->
+            <a-plane
+              width="0.025"
+              height="0.22"
+              position="0 0.14 0.72"
+              rotation="-60 0 0"
+              material="color: #f59e0b; shader: flat; opacity: 0.75; transparent: true; side: double;"
+            ></a-plane>
+
+            <!-- Panel Detail Menu sebagai Hologram 3D -->
+            <a-entity
+              position="0 0.28 0.96"
+              animation="property: position; from: 0 0.26 0.96; to: 0 0.32 0.96; dir: alternate; dur: 2400; easing: easeInOutSine; loop: true"
+            >
+              <a-plane
+                width="1.38"
+                height="0.82"
+                hologram-menu-card="targetIndex: 0"
+                look-at-camera
+              ></a-plane>
+            </a-entity>
+          </a-entity>
+        </a-entity>
+
+        <!-- Target 1: Cheezy Corn -->
+        <a-entity
+          class="menu-target"
+          data-target-index="1"
+          mindar-image-target="targetIndex: 1"
+        >
+          <a-entity class="hologram-stage" rotation="90 0 0">
+            <a-circle
+              radius="0.58"
+              rotation="-90 0 0"
+              material="color: #fde68a; shader: flat; opacity: 0.22; transparent: true; side: double;"
+              animation="property: material.opacity; from: 0.16; to: 0.34; dir: alternate; dur: 1600; easing: easeInOutSine; loop: true"
+            ></a-circle>
+            <a-ring
+              radius-inner="0.57"
+              radius-outer="0.63"
+              rotation="-90 0 0"
+              material="color: #f59e0b; shader: flat; opacity: 0.9; transparent: true; side: double;"
+              animation="property: scale; from: 0.97 0.97 0.97; to: 1.04 1.04 1.04; dir: alternate; dur: 1600; easing: easeInOutSine; loop: true"
+            ></a-ring>
+            <a-ring
+              radius-inner="0.43"
+              radius-outer="0.455"
+              position="0 0.02 0"
+              rotation="-90 0 0"
+              material="color: #c6181f; shader: flat; opacity: 0.85; transparent: true; side: double;"
+            ></a-ring>
+
+            <a-entity
+              class="hologram-float"
+              position="0 0.12 0"
+              animation__float="property: position; from: 0 0.10 0; to: 0 0.20 0; dir: alternate; dur: 2200; easing: easeInOutSine; loop: true"
+            >
+              <a-entity class="hologram-manual">
+                <a-entity
+                  class="hologram-spin"
+                  animation__spin="property: rotation; from: 0 0 0; to: 0 360 0; dur: 12000; easing: linear; loop: true"
+                >
+                  <a-entity
+                    gltf-model="#model-1"
+                    auto-normalize="targetSize: 1.28"
+                  ></a-entity>
+                </a-entity>
+              </a-entity>
+            </a-entity>
+
+            <a-plane
+              width="0.025"
+              height="0.22"
+              position="0 0.14 0.72"
+              rotation="-60 0 0"
+              material="color: #f59e0b; shader: flat; opacity: 0.75; transparent: true; side: double;"
+            ></a-plane>
+
+            <a-entity
+              position="0 0.28 0.96"
+              animation="property: position; from: 0 0.26 0.96; to: 0 0.32 0.96; dir: alternate; dur: 2400; easing: easeInOutSine; loop: true"
+            >
+              <a-plane
+                width="1.38"
+                height="0.82"
+                hologram-menu-card="targetIndex: 1"
+                look-at-camera
+              ></a-plane>
+            </a-entity>
+          </a-entity>
+        </a-entity>
+
+        <!-- Target 2: Choco Nana Cheese -->
+        <a-entity
+          class="menu-target"
+          data-target-index="2"
+          mindar-image-target="targetIndex: 2"
+        >
+          <a-entity class="hologram-stage" rotation="90 0 0">
+            <a-circle
+              radius="0.58"
+              rotation="-90 0 0"
+              material="color: #fde68a; shader: flat; opacity: 0.22; transparent: true; side: double;"
+              animation="property: material.opacity; from: 0.16; to: 0.34; dir: alternate; dur: 1600; easing: easeInOutSine; loop: true"
+            ></a-circle>
+            <a-ring
+              radius-inner="0.57"
+              radius-outer="0.63"
+              rotation="-90 0 0"
+              material="color: #f59e0b; shader: flat; opacity: 0.9; transparent: true; side: double;"
+              animation="property: scale; from: 0.97 0.97 0.97; to: 1.04 1.04 1.04; dir: alternate; dur: 1600; easing: easeInOutSine; loop: true"
+            ></a-ring>
+            <a-ring
+              radius-inner="0.43"
+              radius-outer="0.455"
+              position="0 0.02 0"
+              rotation="-90 0 0"
+              material="color: #c6181f; shader: flat; opacity: 0.85; transparent: true; side: double;"
+            ></a-ring>
+
+            <a-entity
+              class="hologram-float"
+              position="0 0.12 0"
+              animation__float="property: position; from: 0 0.10 0; to: 0 0.20 0; dir: alternate; dur: 2200; easing: easeInOutSine; loop: true"
+            >
+              <a-entity class="hologram-manual">
+                <a-entity
+                  class="hologram-spin"
+                  animation__spin="property: rotation; from: 0 0 0; to: 0 360 0; dur: 12000; easing: linear; loop: true"
+                >
+                  <a-entity
+                    gltf-model="#model-2"
+                    auto-normalize="targetSize: 1.28"
+                  ></a-entity>
+                </a-entity>
+              </a-entity>
+            </a-entity>
+
+            <a-plane
+              width="0.025"
+              height="0.22"
+              position="0 0.14 0.72"
+              rotation="-60 0 0"
+              material="color: #f59e0b; shader: flat; opacity: 0.75; transparent: true; side: double;"
+            ></a-plane>
+
+            <a-entity
+              position="0 0.28 0.96"
+              animation="property: position; from: 0 0.26 0.96; to: 0 0.32 0.96; dir: alternate; dur: 2400; easing: easeInOutSine; loop: true"
+            >
+              <a-plane
+                width="1.38"
+                height="0.82"
+                hologram-menu-card="targetIndex: 2"
+                look-at-camera
+              ></a-plane>
+            </a-entity>
+          </a-entity>
+        </a-entity>
+      </a-scene>
+    </div>
+
+    <!-- Header Minimalis HUD (Tone NACHOAN) -->
+    <header class="hud-header">
+      <div class="brand-bar">
+        <span class="brand-glyph" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M5 9l7 13 7-13H5z" fill="#F59E0B" />
+            <path d="M4 9c1.5-3 4.5-4.5 8-4.5s6.5 1.5 8 4.5H4z" fill="#C6181F" />
+          </svg>
+        </span>
+        <h1 class="app-title">NACHOAN <span class="title-sub">AR Menu</span></h1>
+      </div>
+
+      <div
+        id="camera-status"
+        class="status-pill"
+        role="status"
+        aria-live="polite"
+      >
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="camera-status-text">Mempersiapkan kamera AR...</span>
+      </div>
+    </header>
+
+    <!-- Area Interaksi & Overlay HUD -->
+    <main class="hud-viewport">
+      <!-- Layer gesture drag horizontal untuk memutar hologram 3D -->
+      <div
+        id="ar-gesture-layer"
+        class="ar-gesture-layer"
+        aria-hidden="true"
+      ></div>
+
+      <!-- Custom Scanning Reticle -->
+      <div id="scan-reticle" class="scan-reticle">
+        <div class="reticle-frame" aria-hidden="true">
+          <span class="reticle-corner corner-tl"></span>
+          <span class="reticle-corner corner-tr"></span>
+          <span class="reticle-corner corner-bl"></span>
+          <span class="reticle-corner corner-br"></span>
+          <span class="reticle-scan-line"></span>
+        </div>
+        <p class="reticle-hint">Arahkan kamera ke gambar menu</p>
+      </div>
+
+      <!-- Toolbar Kontrol Minimalis di Bawah (Tidak menghalangi hologram) -->
+      <div
+        id="hud-controls"
+        class="hud-controls"
+        role="toolbar"
+        aria-label="Kontrol hologram menu 3D"
+        hidden
+      >
+        <button
+          type="button"
+          id="toggle-rotate-btn"
+          class="hud-btn hud-btn-secondary"
+        >
+          <svg
+            class="btn-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 12a9 9 0 1 1-3-6.7" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+          <span id="toggle-rotate-label">Jeda Putar</span>
+        </button>
+
+        <div class="zoom-group">
+          <button
+            type="button"
+            id="zoom-out-btn"
+            class="hud-btn hud-btn-icon"
+            aria-label="Perkecil model 3D"
+          >
+            −
+          </button>
+          <button
+            type="button"
+            id="zoom-in-btn"
+            class="hud-btn hud-btn-icon"
+            aria-label="Perbesar model 3D"
+          >
+            +
+          </button>
+        </div>
+
+        <button
+          type="button"
+          id="reset-scan-btn"
+          class="hud-btn hud-btn-primary"
+        >
+          Scan Lain
+        </button>
+      </div>
+    </main>
+
+    <!-- Splash Screen Awal NACHOAN (Hangat & Kuliner, bukan robotik) -->
+    <div
+      id="loading-overlay"
+      class="loading-overlay"
+      role="status"
+      aria-live="polite"
+    >
+      <div class="splash-card">
+        <div class="splash-emblem" aria-hidden="true">
+          <svg viewBox="0 0 120 120" fill="none" class="cone-illustration">
+            <circle cx="60" cy="60" r="52" fill="#FFF0DB" />
+            <circle
+              cx="60"
+              cy="60"
+              r="50"
+              stroke="#F59E0B"
+              stroke-opacity="0.35"
+              stroke-width="2"
+              stroke-dasharray="6 6"
+            />
+            <!-- Aksen crunch lines -->
+            <path
+              d="M25 42l-7-4M23 54l-8 1M95 42l7-4M97 54l8 1"
+              stroke="#C6181F"
+              stroke-width="3"
+              stroke-linecap="round"
+            />
+            <!-- Cone tortilla renyah -->
+            <path
+              d="M40 50l20 48 20-48H40z"
+              fill="#F59E0B"
+              stroke="#B45309"
+              stroke-width="2.5"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M46 62h28M50 74h20M55 86h10"
+              stroke="#B45309"
+              stroke-opacity="0.35"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+            <!-- Topping keju lumer & saus nacho -->
+            <path
+              d="M35 50c0-11 11-20 25-20s25 9 25 20c-4 4-9 3-13 0-4-3-8 4-12 4s-8-7-12-4c-4 3-9 4-13 0z"
+              fill="#C6181F"
+            />
+            <path
+              d="M41 47c4-7 11-11 19-11s15 4 19 11c-5 2-9-2-13 1-4 3-8 3-12 0-4-3-8 1-13-1z"
+              fill="#FBBF24"
+            />
+            <circle cx="52" cy="40" r="3" fill="#C6181F" />
+            <circle cx="67" cy="41" r="2.8" fill="#16A34A" />
+            <circle cx="60" cy="34" r="2.5" fill="#FFFBEB" />
+          </svg>
+        </div>
+
+        <span class="splash-tag">PIZZA CONE TORTILLA</span>
+
+        <div class="splash-headlines">
+          <h2 class="splash-brand">NACHOAN</h2>
+          <p class="splash-tagline">
+            <span class="tagline-red">YOUR CRUNCH,</span>
+            <span class="tagline-amber">YOUR WAY.</span>
+          </p>
+        </div>
+
+        <div class="splash-progress-track" aria-hidden="true">
+          <div class="splash-progress-bar"></div>
+        </div>
+
+        <p id="loading-status-text" class="loading-subtitle">
+          Menyiapkan pengalaman menu AR 3D...
+        </p>
+
+        <button
+          type="button"
+          id="retry-camera-btn"
+          class="hud-btn hud-btn-primary"
+          hidden
+        >
+          Coba Muat Ulang
+        </button>
+      </div>
+    </div>
+  </body>
+</html>
