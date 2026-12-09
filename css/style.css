@@ -332,70 +332,104 @@
     white-space: nowrap;
   }
 
-  /* Toolbar Kontrol Minimalis di Bawah (Tidak menutupi hologram) */
-  .hud-controls {
-    position: absolute;
-    inset-block-end: calc(0.95rem + env(safe-area-inset-bottom));
-    inset-inline: 0;
-    margin-inline: auto;
+  /* 2D Screen-Space HUD Card (Anti gepeng & anti miring) */
+  .hud-card {
+    position: fixed;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%) translateY(0);
     z-index: 15;
-    inline-size: fit-content;
-    max-inline-size: calc(100dvw - 1.5rem);
+    box-sizing: border-box;
+    width: calc(100% - 32px);
+    max-width: 440px;
+    height: auto;
+    max-height: min(44dvh, 22rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     pointer-events: auto;
 
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 0.45rem;
-    padding: 0.45rem 0.55rem;
-    border-radius: var(--radius-pill);
-    background: var(--color-glass);
+    padding: 1rem 1.15rem 1.05rem;
+    border-radius: var(--radius-card);
+    background: var(--color-glass-strong);
     border: 1px solid var(--color-border-warm);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     box-shadow: var(--shadow-warm);
 
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
     opacity: 1;
-    translate: 0 0;
     transition:
-      display 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-      translate 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      display 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
     transition-behavior: allow-discrete;
   }
 
   @starting-style {
-    .hud-controls {
+    .hud-card {
       opacity: 0;
-      translate: 0 18px;
+      transform: translateX(-50%) translateY(22px);
     }
   }
 
-  .hud-controls:where([hidden], [data-closing]) {
+  .hud-card:where([hidden], [data-closing]) {
     opacity: 0;
-    translate: 0 18px;
+    transform: translateX(-50%) translateY(22px);
   }
 
-  .hud-controls[hidden] {
+  .hud-card[hidden] {
     display: none;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .hud-controls {
-      translate: none;
+    .hud-card {
+      transform: translateX(-50%) translateY(0);
       transition-duration: 0.12s;
     }
 
     @starting-style {
-      .hud-controls {
-        translate: none;
+      .hud-card {
+        transform: translateX(-50%) translateY(0);
       }
     }
 
-    .hud-controls:where([hidden], [data-closing]) {
-      translate: none;
+    .hud-card:where([hidden], [data-closing]) {
+      transform: translateX(-50%) translateY(0);
     }
+  }
+
+  .card-accent-bar {
+    inline-size: 2.75rem;
+    block-size: 3.5px;
+    margin-inline: auto;
+    border-radius: var(--radius-pill);
+    background: linear-gradient(90deg, var(--color-crimson), var(--color-amber));
+  }
+
+  .menu-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.18rem, 1rem + 0.8vw, 1.42rem);
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--color-ink);
+  }
+
+  .menu-description {
+    font-size: 0.88rem;
+    line-height: 1.5;
+    color: var(--color-ink-muted);
+  }
+
+  .card-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.45rem;
+    padding-block-start: 0.35rem;
+    border-block-start: 1px solid rgba(198, 24, 31, 0.12);
   }
 
   .zoom-group {
@@ -414,6 +448,7 @@
     border-radius: var(--radius-pill);
     font-size: 0.78rem;
     font-weight: 700;
+    text-decoration: none;
     transition:
       background-color 0.2s ease,
       border-color 0.2s ease,
@@ -485,6 +520,99 @@
     color: var(--color-crimson);
   }
 
+  /* Popup Notifikasi Order Website (Scan Logo Nachoan) */
+  .logo-order-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+    background: rgba(31, 26, 23, 0.48);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    pointer-events: auto;
+    opacity: 1;
+    transition:
+      display 0.28s ease,
+      opacity 0.28s ease;
+    transition-behavior: allow-discrete;
+  }
+
+  @starting-style {
+    .logo-order-backdrop {
+      opacity: 0;
+    }
+  }
+
+  .logo-order-backdrop:where([hidden], [data-closing]) {
+    opacity: 0;
+  }
+
+  .logo-order-backdrop[hidden] {
+    display: none;
+  }
+
+  .logo-order-card {
+    inline-size: min(100%, 24.5rem);
+    padding: 1.65rem 1.45rem 1.45rem;
+    border-radius: var(--radius-card);
+    background: var(--color-glass-strong);
+    border: 1px solid var(--color-border-warm);
+    box-shadow: var(--shadow-warm);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.85rem;
+  }
+
+  .logo-order-media {
+    inline-size: min(44dvw, 8.5rem);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .logo-order-img {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    max-block-size: 6rem;
+    object-fit: contain;
+  }
+
+  .logo-order-title {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.28;
+    color: var(--color-ink);
+  }
+
+  .logo-order-message {
+    font-size: 0.88rem;
+    line-height: 1.5;
+    color: var(--color-ink-muted);
+  }
+
+  .logo-order-actions {
+    inline-size: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding-block-start: 0.25rem;
+  }
+
+  .logo-cta-link,
+  .logo-close-btn {
+    inline-size: 100%;
+    box-sizing: border-box;
+    padding-block: 0.68rem;
+    font-size: 0.86rem;
+  }
+
   /* Splash Screen Awal NACHOAN */
   .loading-overlay {
     position: fixed;
@@ -523,7 +651,7 @@
 
   .splash-card {
     inline-size: min(100%, 23rem);
-    padding: 2.25rem 1.65rem 2rem;
+    padding: 2.1rem 1.65rem 1.9rem;
     border-radius: var(--radius-card);
     background: var(--color-glass-strong);
     border: 1px solid rgba(198, 24, 31, 0.14);
@@ -532,21 +660,26 @@
     flex-direction: column;
     align-items: center;
     text-align: center;
-    gap: 1rem;
+    gap: 0.95rem;
   }
 
-  .splash-emblem {
-    inline-size: 6.75rem;
-    block-size: 6.75rem;
+  .splash-logo-wrap {
+    inline-size: min(56dvw, 13.5rem);
+    display: flex;
+    align-items: center;
+    justify-content: center;
     @media (prefers-reduced-motion: no-preference) {
       animation: coneFloat 2.8s ease-in-out infinite;
     }
   }
 
-  .cone-illustration {
+  .splash-logo-img {
+    display: block;
     inline-size: 100%;
-    block-size: 100%;
-    filter: drop-shadow(0 10px 18px rgba(198, 24, 31, 0.16));
+    block-size: auto;
+    max-block-size: 9.5rem;
+    object-fit: contain;
+    filter: drop-shadow(0 10px 18px rgba(198, 24, 31, 0.14));
   }
 
   .splash-tag {
@@ -608,7 +741,7 @@
     }
   }
 
-  .loading-overlay.has-error .splash-emblem {
+  .loading-overlay.has-error .splash-logo-wrap {
     animation: none;
   }
 
@@ -650,10 +783,10 @@
 @keyframes coneFloat {
   0%,
   100% {
-    transform: translateY(0) rotate(-1deg);
+    transform: translateY(0);
   }
   50% {
-    transform: translateY(-7px) rotate(1.5deg);
+    transform: translateY(-6px);
   }
 }
 

@@ -1,11 +1,11 @@
 /**
- * Logika Utama WebAR Hologram Food Menu (NACHOAN Theme)
- * -----------------------------------------------------
- * - `auto-normalize`: Menyeragamkan ukuran & titik tumpu seluruh model .glb
- * - `hologram-menu-card`: Merender detail menu (nama, kategori, kalori, deskripsi, komposisi)
- *   langsung sebagai panel hologram 3D di dalam scene AR agar tidak menghalangi pandangan
- * - `look-at-camera`: Menjaga panel hologram menu selalu menghadap kamera dengan rapi
- * - Kontrol interaktif: drag horizontal untuk memutar 3D, zoom, jeda/putar 360°, dan reset scan
+ * Logika Utama WebAR Hologram Food Menu NACHOAN (v2)
+ * -------------------------------------------------
+ * - `auto-normalize`: Menyeragamkan skala & titik tumpu semua model .glb
+ * - `nachoan-targets`: Membangun entitas target MindAR (0..10) secara otomatis dari `AR_TARGETS`
+ * - Menampilkan deskripsi menu pada 2D Screen-Space HUD Card (anti gepeng & anti miring)
+ * - Menampilkan popup ajakan order website saat target logo (index 9 & 10) terdeteksi
+ * - Kontrol interaktif: gesture drag horizontal, zoom, toggle rotasi, dan reset scan
  */
 
 (function initWebARApp() {
@@ -15,6 +15,11 @@
   const MIN_ZOOM = 0.7;
   const MAX_ZOOM = 2.2;
   const ZOOM_STEP = 0.15;
+
+  const targetHandlers = {
+    onFound: null,
+    onLost: null,
+  };
 
   /**
    * Menghitung bounding box lokal objek 3D tanpa terpengaruh rotasi/skala marker parent.
@@ -68,235 +73,90 @@
   }
 
   /**
-   * Helper menggambar persegi panjang membulat di Canvas 2D.
+   * Membuat struktur entitas hologram 3D untuk target bertipe 'menu'.
+   * Untuk target bertipe 'logo', tidak ada objek 3D yang dibuat.
    */
-  function roundRectPath(ctx, x, y, w, h, r) {
-    const radius = Math.min(r, w / 2, h / 2);
-    ctx.beginPath();
-    ctx.moveTo(x + radius, y);
-    ctx.arcTo(x + w, y, x + w, y + h, radius);
-    ctx.arcTo(x + w, y + h, x, y + h, radius);
-    ctx.arcTo(x, y + h, x, y, radius);
-    ctx.arcTo(x, y, x + w, y, radius);
-    ctx.closePath();
-  }
+  function createMenuHologramChildren(targetConfig) {
+    const stageEl = document.createElement('a-entity');
+    stageEl.className = 'hologram-stage';
+    stageEl.setAttribute('rotation', '90 0 0');
 
-  /**
-   * Membungkus teks ke beberapa baris sesuai lebar maksimal canvas.
-   */
-  function wrapTextLines(ctx, text, maxWidth) {
-    const words = String(text || '').split(/\s+/);
-    const lines = [];
-    let currentLine = '';
+    // Piringan cahaya hangat di dasar hologram
+    const glowDisc = document.createElement('a-circle');
+    glowDisc.setAttribute('radius', '0.58');
+    glowDisc.setAttribute('rotation', '-90 0 0');
+    glowDisc.setAttribute(
+      'material',
+      'color: #fde68a; shader: flat; opacity: 0.22; transparent: true; side: double;'
+    );
+    glowDisc.setAttribute(
+      'animation',
+      'property: material.opacity; from: 0.16; to: 0.34; dir: alternate; dur: 1600; easing: easeInOutSine; loop: true'
+    );
 
-    for (let i = 0; i < words.length; i += 1) {
-      const word = words[i];
-      const testLine = currentLine ? `${currentLine} ${word}` : word;
-      if (ctx.measureText(testLine).width > maxWidth && currentLine) {
-        lines.push(currentLine);
-        currentLine = word;
-      } else {
-        currentLine = testLine;
-      }
-    }
-    if (currentLine) {
-      lines.push(currentLine);
-    }
-    return lines;
-  }
+    // Cincin luar kuning amber berdenyut
+    const outerRing = document.createElement('a-ring');
+    outerRing.setAttribute('radius-inner', '0.57');
+    outerRing.setAttribute('radius-outer', '0.63');
+    outerRing.setAttribute('rotation', '-90 0 0');
+    outerRing.setAttribute(
+      'material',
+      'color: #f59e0b; shader: flat; opacity: 0.9; transparent: true; side: double;'
+    );
+    outerRing.setAttribute(
+      'animation',
+      'property: scale; from: 0.97 0.97 0.97; to: 1.04 1.04 1.04; dir: alternate; dur: 1600; easing: easeInOutSine; loop: true'
+    );
 
-  /**
-   * Merender kartu detail menu bergaya NACHOAN (krim hangat, merah crimson, emas cheddar)
-   * ke dalam elemen <canvas> untuk dijadikan tekstur hologram 3D.
-   */
-  function drawHologramMenuCanvas(canvas, menu) {
-    const W = canvas.width;
-    const H = canvas.height;
-    const ctx = canvas.getContext('2d');
-    if (!ctx || !menu) return;
+    // Cincin aksen crimson di dalam
+    const innerRing = document.createElement('a-ring');
+    innerRing.setAttribute('radius-inner', '0.43');
+    innerRing.setAttribute('radius-outer', '0.455');
+    innerRing.setAttribute('position', '0 0.02 0');
+    innerRing.setAttribute('rotation', '-90 0 0');
+    innerRing.setAttribute(
+      'material',
+      'color: #c6181f; shader: flat; opacity: 0.85; transparent: true; side: double;'
+    );
 
-    ctx.clearRect(0, 0, W, H);
+    // Pembungkus animasi melayang -> rotasi manual -> putar 360 -> model GLB
+    const floatEl = document.createElement('a-entity');
+    floatEl.className = 'hologram-float';
+    floatEl.setAttribute('position', '0 0.12 0');
+    floatEl.setAttribute(
+      'animation__float',
+      'property: position; from: 0 0.10 0; to: 0 0.20 0; dir: alternate; dur: 2200; easing: easeInOutSine; loop: true'
+    );
 
-    const pad = 28;
-    const cardX = pad;
-    const cardY = pad;
-    const cardW = W - pad * 2;
-    const cardH = H - pad * 2;
+    const manualEl = document.createElement('a-entity');
+    manualEl.className = 'hologram-manual';
 
-    // Aura cahaya hologram hangat
-    ctx.save();
-    ctx.shadowColor = 'rgba(245, 158, 11, 0.36)';
-    ctx.shadowBlur = 26;
-    roundRectPath(ctx, cardX, cardY, cardW, cardH, 36);
-    const bgGrad = ctx.createLinearGradient(cardX, cardY, cardX, cardY + cardH);
-    bgGrad.addColorStop(0, 'rgba(255, 249, 242, 0.94)');
-    bgGrad.addColorStop(1, 'rgba(253, 238, 222, 0.90)');
-    ctx.fillStyle = bgGrad;
-    ctx.fill();
-    ctx.restore();
+    const spinEl = document.createElement('a-entity');
+    spinEl.className = 'hologram-spin';
+    spinEl.setAttribute(
+      'animation__spin',
+      'property: rotation; from: 0 0 0; to: 0 360 0; dur: 12000; easing: linear; loop: true'
+    );
 
-    // Garis scanline hologram sangat halus di dalam kartu
-    ctx.save();
-    roundRectPath(ctx, cardX, cardY, cardW, cardH, 36);
-    ctx.clip();
-    ctx.fillStyle = 'rgba(198, 24, 31, 0.025)';
-    for (let y = cardY; y < cardY + cardH; y += 10) {
-      ctx.fillRect(cardX, y, cardW, 3);
-    }
-    // Aksen bar atas merah-oranye
-    const topBarGrad = ctx.createLinearGradient(cardX, 0, cardX + cardW, 0);
-    topBarGrad.addColorStop(0, '#C6181F');
-    topBarGrad.addColorStop(0.55, '#EA580C');
-    topBarGrad.addColorStop(1, '#F59E0B');
-    ctx.fillStyle = topBarGrad;
-    ctx.fillRect(cardX, cardY, cardW, 10);
-    ctx.restore();
+    const modelEl = document.createElement('a-entity');
+    modelEl.setAttribute('gltf-model', `#${targetConfig.modelId}`);
+    modelEl.setAttribute('auto-normalize', `targetSize: ${DEFAULT_MODEL_SIZE}`);
 
-    // Border gradasi hologram hangat
-    const borderGrad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + cardH);
-    borderGrad.addColorStop(0, 'rgba(198, 24, 31, 0.85)');
-    borderGrad.addColorStop(0.5, 'rgba(245, 158, 11, 0.85)');
-    borderGrad.addColorStop(1, 'rgba(198, 24, 31, 0.85)');
-    roundRectPath(ctx, cardX, cardY, cardW, cardH, 36);
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = borderGrad;
-    ctx.stroke();
+    spinEl.appendChild(modelEl);
+    manualEl.appendChild(spinEl);
+    floatEl.appendChild(manualEl);
 
-    // Siku sudut hologram halus
-    const bLen = 28;
-    const bOff = 12;
-    ctx.strokeStyle = '#F59E0B';
-    ctx.lineWidth = 4;
-    ctx.lineCap = 'round';
-    // Kiri atas
-    ctx.beginPath();
-    ctx.moveTo(cardX - bOff, cardY + bLen);
-    ctx.lineTo(cardX - bOff, cardY - bOff);
-    ctx.lineTo(cardX + bLen, cardY - bOff);
-    ctx.stroke();
-    // Kanan bawah
-    ctx.beginPath();
-    ctx.moveTo(cardX + cardW - bLen, cardY + cardH + bOff);
-    ctx.lineTo(cardX + cardW + bOff, cardY + cardH + bOff);
-    ctx.lineTo(cardX + cardW + bOff, cardY + cardH - bLen);
-    ctx.stroke();
+    stageEl.appendChild(glowDisc);
+    stageEl.appendChild(outerRing);
+    stageEl.appendChild(innerRing);
+    stageEl.appendChild(floatEl);
 
-    const innerX = cardX + 44;
-    const innerW = cardW - 88;
-    let cursorY = cardY + 52;
-
-    // 1. Baris Badge: Kategori (kiri) + Kalori (kanan)
-    ctx.font = '700 22px "Plus Jakarta Sans", system-ui, sans-serif';
-    const catText = String(menu.category || '').toUpperCase();
-    const catTextW = ctx.measureText(catText).width;
-    const catPillW = catTextW + 40;
-    const pillH = 44;
-
-    roundRectPath(ctx, innerX, cursorY, catPillW, pillH, 22);
-    ctx.fillStyle = '#C6181F';
-    ctx.fill();
-
-    ctx.fillStyle = '#FFFFFF';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(catText, innerX + 20, cursorY + pillH / 2 + 1);
-
-    // Badge Kalori di kanan
-    const calText = String(menu.calories || '');
-    ctx.font = '700 23px "Plus Jakarta Sans", system-ui, sans-serif';
-    const calTextW = ctx.measureText(calText).width;
-    const calPillW = calTextW + 66;
-    const calX = innerX + innerW - calPillW;
-
-    roundRectPath(ctx, calX, cursorY, calPillW, pillH, 22);
-    ctx.fillStyle = '#FEF3C7';
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = '#F59E0B';
-    ctx.stroke();
-
-    // Ikon api sederhana di dalam badge kalori
-    ctx.save();
-    ctx.translate(calX + 18, cursorY + 10);
-    ctx.fillStyle = '#EA580C';
-    ctx.beginPath();
-    ctx.moveTo(11, 0);
-    ctx.bezierCurveTo(13, 6, 19, 9, 19, 15);
-    ctx.bezierCurveTo(19, 20, 15, 24, 10, 24);
-    ctx.bezierCurveTo(5, 24, 1, 20, 1, 15);
-    ctx.bezierCurveTo(1, 10, 5, 6, 11, 0);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-
-    ctx.fillStyle = '#9A3412';
-    ctx.fillText(calText, calX + 46, cursorY + pillH / 2 + 1);
-
-    cursorY += pillH + 28;
-
-    // 2. Nama Menu
-    ctx.textBaseline = 'alphabetic';
-    ctx.font = '700 54px "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillStyle = '#1F1A17';
-    ctx.fillText(menu.name || '', innerX, cursorY + 42);
-    cursorY += 62;
-
-    // 3. Deskripsi Singkat
-    ctx.font = '500 26px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillStyle = '#5C4E45';
-    const descLines = wrapTextLines(ctx, menu.description, innerW).slice(0, 2);
-    descLines.forEach((line, idx) => {
-      ctx.fillText(line, innerX, cursorY + 24 + idx * 35);
-    });
-    cursorY += descLines.length * 35 + 24;
-
-    // Garis pemisah tipis
-    ctx.fillStyle = 'rgba(198, 24, 31, 0.16)';
-    ctx.fillRect(innerX, cursorY, innerW, 2);
-    cursorY += 26;
-
-    // 4. Komposisi / Bahan (pills)
-    ctx.font = '700 20px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillStyle = '#C6181F';
-    ctx.fillText('KOMPOSISI UTAMA', innerX, cursorY + 14);
-    cursorY += 32;
-
-    ctx.font = '600 22px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.textBaseline = 'middle';
-    const ingredients = Array.isArray(menu.ingredients) ? menu.ingredients : [];
-    let pillX = innerX;
-    let pillY = cursorY;
-    const ingPillH = 42;
-    const gapX = 12;
-    const gapY = 12;
-
-    for (let i = 0; i < ingredients.length; i += 1) {
-      const label = ingredients[i];
-      const textW = ctx.measureText(label).width;
-      const boxW = Math.min(textW + 30, innerW);
-
-      if (pillX + boxW > innerX + innerW && pillX > innerX) {
-        pillX = innerX;
-        pillY += ingPillH + gapY;
-      }
-      if (pillY + ingPillH > cardY + cardH - 22) break;
-
-      roundRectPath(ctx, pillX, pillY, boxW, ingPillH, 21);
-      ctx.fillStyle = '#FFF0E3';
-      ctx.fill();
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = 'rgba(198, 24, 31, 0.28)';
-      ctx.stroke();
-
-      ctx.fillStyle = '#7C2D12';
-      ctx.fillText(label, pillX + 15, pillY + ingPillH / 2 + 1);
-
-      pillX += boxW + gapX;
-    }
+    return stageEl;
   }
 
   if (typeof AFRAME !== 'undefined') {
     /**
-     * Komponen `auto-normalize`: menyeragamkan ukuran dan alas model 3D (.glb).
+     * Komponen `auto-normalize`: menyeragamkan ukuran & alas semua model .glb.
      */
     if (!AFRAME.components['auto-normalize']) {
       AFRAME.registerComponent('auto-normalize', {
@@ -357,105 +217,50 @@
     }
 
     /**
-     * Komponen `hologram-menu-card`: merender info menu ke tekstur canvas 3D pada <a-plane>.
+     * Komponen `nachoan-targets`: mendaftarkan seluruh target MindAR (0..10)
+     * secara sinkron dari `window.AR_TARGETS` sebelum MindAR mulai melacak.
      */
-    if (!AFRAME.components['hologram-menu-card']) {
-      AFRAME.registerComponent('hologram-menu-card', {
-        schema: {
-          targetIndex: { type: 'int', default: 0 },
-        },
-
+    if (!AFRAME.components['nachoan-targets']) {
+      AFRAME.registerComponent('nachoan-targets', {
         init() {
-          this.canvas = document.createElement('canvas');
-          this.canvas.width = 1080;
-          this.canvas.height = 640;
-          this.texture = null;
+          const targets = Array.isArray(window.AR_TARGETS)
+            ? window.AR_TARGETS
+            : [];
 
-          this.renderCardTexture();
-          if (document.fonts?.ready) {
-            document.fonts.ready.then(() => {
-              this.renderCardTexture();
-            });
-          }
-        },
+          targets.forEach((targetConfig) => {
+            const targetEl = document.createElement('a-entity');
+            targetEl.className = 'ar-target';
+            targetEl.setAttribute(
+              'data-target-index',
+              String(targetConfig.targetIndex)
+            );
+            targetEl.setAttribute(
+              'mindar-image-target',
+              `targetIndex: ${targetConfig.targetIndex}`
+            );
 
-        renderCardTexture() {
-          if (typeof THREE === 'undefined') return;
-          const menu = window.getMenuByTargetIndex?.(this.data.targetIndex);
-          if (!menu) return;
-
-          drawHologramMenuCanvas(this.canvas, menu);
-
-          if (!this.texture) {
-            this.texture = new THREE.CanvasTexture(this.canvas);
-            if ('colorSpace' in this.texture && THREE.SRGBColorSpace) {
-              this.texture.colorSpace = THREE.SRGBColorSpace;
-            } else if ('encoding' in this.texture && THREE.sRGBEncoding) {
-              this.texture.encoding = THREE.sRGBEncoding;
+            // Hanya target bertipe 'menu' yang merender objek 3D hologram
+            if (targetConfig.type === 'menu') {
+              targetEl.appendChild(createMenuHologramChildren(targetConfig));
             }
-            this.texture.anisotropy = 8;
-          } else {
-            this.texture.needsUpdate = true;
-          }
 
-          const applyToMesh = () => {
-            const mesh = this.el.getObject3D('mesh');
-            if (!mesh) return;
-            mesh.frustumCulled = false;
-            mesh.material = new THREE.MeshBasicMaterial({
-              map: this.texture,
-              transparent: true,
-              opacity: 0.98,
-              depthWrite: false,
-              side: THREE.DoubleSide,
+            targetEl.addEventListener('targetFound', () => {
+              targetHandlers.onFound?.(targetConfig.targetIndex);
             });
-          };
 
-          if (this.el.getObject3D('mesh')) {
-            applyToMesh();
-          } else {
-            this.el.addEventListener('object3dset', applyToMesh, { once: true });
-          }
-        },
+            targetEl.addEventListener('targetLost', () => {
+              targetHandlers.onLost?.(targetConfig.targetIndex);
+            });
 
-        remove() {
-          if (this.texture) {
-            this.texture.dispose();
-          }
-        },
-      });
-    }
-
-    /**
-     * Komponen `look-at-camera`: memutar panel hologram agar selalu menghadap kamera pengguna.
-     */
-    if (!AFRAME.components['look-at-camera']) {
-      AFRAME.registerComponent('look-at-camera', {
-        init() {
-          this.camWorldPos = new THREE.Vector3();
-          this.targetEntity = this.el.closest('[mindar-image-target]');
-        },
-
-        tick() {
-          if (
-            this.targetEntity &&
-            this.targetEntity.object3D &&
-            !this.targetEntity.object3D.visible
-          ) {
-            return;
-          }
-          const camera = this.el.sceneEl?.camera;
-          if (!camera) return;
-
-          camera.getWorldPosition(this.camWorldPos);
-          this.el.object3D.lookAt(this.camWorldPos);
+            this.el.appendChild(targetEl);
+          });
         },
       });
     }
   }
 
   /**
-   * Deteksi dukungan transisi discrete `display` (untuk animasi fade elegan lintas browser).
+   * Deteksi dukungan transisi discrete `display` untuk animasi masuk/keluar lintas browser.
    */
   let supportsDisplayTransition;
   function canTransitionDisplay() {
@@ -517,7 +322,11 @@
     const statusText = document.getElementById('camera-status-text');
     const reticleEl = document.getElementById('scan-reticle');
     const gestureLayer = document.getElementById('ar-gesture-layer');
-    const hudControlsEl = document.getElementById('hud-controls');
+
+    // Elemen 2D Screen-Space HUD Card untuk deskripsi menu
+    const menuCardEl = document.getElementById('menu-card');
+    const menuTitleEl = document.getElementById('menu-title');
+    const menuDescEl = document.getElementById('menu-description');
 
     const toggleRotateBtn = document.getElementById('toggle-rotate-btn');
     const toggleRotateLabel = document.getElementById('toggle-rotate-label');
@@ -525,9 +334,12 @@
     const zoomInBtn = document.getElementById('zoom-in-btn');
     const resetScanBtn = document.getElementById('reset-scan-btn');
 
-    const targetEntities = Array.from(
-      document.querySelectorAll('.menu-target')
-    );
+    // Elemen Popup Order Website saat scan Logo Nachoan
+    const logoOrderModal = document.getElementById('logo-order-modal');
+    const logoOrderTitle = document.getElementById('logo-order-title');
+    const logoOrderMessage = document.getElementById('logo-order-message');
+    const logoOrderCta = document.getElementById('logo-order-cta');
+    const logoOrderCloseBtn = document.getElementById('logo-order-close-btn');
 
     const prefersReducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)'
@@ -535,6 +347,7 @@
 
     const state = {
       activeTargetIndex: null,
+      activeTargetType: null,
       isAutoRotating: !prefersReducedMotion,
       zoomLevel: 1,
       manualYawByTarget: new Map(),
@@ -584,7 +397,7 @@
 
     function applyTransformToTarget(targetIndex) {
       const targetEl = document.querySelector(
-        `.menu-target[data-target-index="${targetIndex}"]`
+        `.ar-target[data-target-index="${targetIndex}"]`
       );
       if (!targetEl) return;
 
@@ -606,37 +419,70 @@
       }
     }
 
-    function handleTargetFound(targetIndex) {
-      state.activeTargetIndex = targetIndex;
-      const menu = window.getMenuByTargetIndex?.(targetIndex);
+    function renderMenuCard(targetData) {
+      if (!targetData) return;
+      if (menuTitleEl) menuTitleEl.textContent = targetData.name;
+      if (menuDescEl) menuDescEl.textContent = targetData.description;
+    }
 
-      setCameraStatus(true, menu ? `${menu.name} Terdeteksi` : 'Menu Terdeteksi');
+    function renderLogoOrderPopup(targetData) {
+      if (!targetData) return;
+      if (logoOrderTitle) logoOrderTitle.textContent = targetData.title;
+      if (logoOrderMessage) logoOrderMessage.textContent = targetData.message;
+      if (logoOrderCta) {
+        logoOrderCta.href = targetData.orderUrl;
+        logoOrderCta.textContent = targetData.ctaLabel;
+      }
+    }
+
+    function handleTargetFound(targetIndex) {
+      const targetData = window.getTargetByIndex?.(targetIndex);
+      if (!targetData) return;
+
+      state.activeTargetIndex = targetIndex;
+      state.activeTargetType = targetData.type;
+
+      if (targetData.type === 'logo') {
+        // Sembunyikan kartu makanan bila sedang terbuka, tampilkan popup order website
+        hideElement(menuCardEl);
+        hideElement(reticleEl);
+        renderLogoOrderPopup(targetData);
+        showElement(logoOrderModal);
+        setCameraStatus(true, 'Logo NACHOAN Terdeteksi');
+        return;
+      }
+
+      // Target bertipe 'menu': tutup popup logo jika masih ada, tampilkan kartu deskripsi 2D
+      hideElement(logoOrderModal);
       hideElement(reticleEl);
-      showElement(hudControlsEl);
+      renderMenuCard(targetData);
+      showElement(menuCardEl);
+      setCameraStatus(true, `${targetData.name} Terdeteksi`);
       applyTransformToTarget(targetIndex);
       syncMotionAnimations();
     }
 
     function handleTargetLost(targetIndex) {
       if (state.activeTargetIndex !== targetIndex) return;
+
+      // Jika popup logo sedang terbuka, biarkan tetap tampil sampai user klik Tutup
+      // agar mudah menekan tombol "Order Sekarang" tanpa harus terus mengarahkan kamera.
+      if (state.activeTargetType === 'logo' && logoOrderModal && !logoOrderModal.hidden) {
+        state.activeTargetIndex = null;
+        state.activeTargetType = null;
+        return;
+      }
+
       state.activeTargetIndex = null;
+      state.activeTargetType = null;
 
       setCameraStatus(false, 'Arahkan kamera ke gambar menu');
-      hideElement(hudControlsEl);
+      hideElement(menuCardEl);
       showElement(reticleEl);
     }
 
-    targetEntities.forEach((targetEl) => {
-      const targetIndex = Number(targetEl.getAttribute('data-target-index'));
-
-      targetEl.addEventListener('targetFound', () => {
-        handleTargetFound(targetIndex);
-      });
-
-      targetEl.addEventListener('targetLost', () => {
-        handleTargetLost(targetIndex);
-      });
-    });
+    targetHandlers.onFound = handleTargetFound;
+    targetHandlers.onLost = handleTargetLost;
 
     if (sceneEl) {
       sceneEl.addEventListener('loaded', () => {
@@ -673,9 +519,15 @@
       });
     }
 
+    // Drag horizontal pada layar untuk memutar model makanan 3D secara manual
     if (gestureLayer) {
       gestureLayer.addEventListener('pointerdown', (event) => {
-        if (state.activeTargetIndex === null) return;
+        if (
+          state.activeTargetIndex === null ||
+          state.activeTargetType !== 'menu'
+        ) {
+          return;
+        }
         state.isDragging = true;
         state.activePointerId = event.pointerId;
         state.lastPointerX = event.clientX;
@@ -686,7 +538,8 @@
         if (
           !state.isDragging ||
           event.pointerId !== state.activePointerId ||
-          state.activeTargetIndex === null
+          state.activeTargetIndex === null ||
+          state.activeTargetType !== 'menu'
         ) {
           return;
         }
@@ -722,7 +575,10 @@
       zoomInBtn.addEventListener('click', () => {
         state.zoomLevel = Math.min(MAX_ZOOM, state.zoomLevel + ZOOM_STEP);
         updateZoomButtons();
-        if (state.activeTargetIndex !== null) {
+        if (
+          state.activeTargetIndex !== null &&
+          state.activeTargetType === 'menu'
+        ) {
           applyTransformToTarget(state.activeTargetIndex);
         }
       });
@@ -732,7 +588,10 @@
       zoomOutBtn.addEventListener('click', () => {
         state.zoomLevel = Math.max(MIN_ZOOM, state.zoomLevel - ZOOM_STEP);
         updateZoomButtons();
-        if (state.activeTargetIndex !== null) {
+        if (
+          state.activeTargetIndex !== null &&
+          state.activeTargetType === 'menu'
+        ) {
           applyTransformToTarget(state.activeTargetIndex);
         }
       });
@@ -740,14 +599,28 @@
 
     if (resetScanBtn) {
       resetScanBtn.addEventListener('click', () => {
-        if (state.activeTargetIndex !== null) {
+        if (
+          state.activeTargetIndex !== null &&
+          state.activeTargetType === 'menu'
+        ) {
           state.manualYawByTarget.set(state.activeTargetIndex, 0);
           state.zoomLevel = 1;
           applyTransformToTarget(state.activeTargetIndex);
           updateZoomButtons();
         }
         state.activeTargetIndex = null;
-        hideElement(hudControlsEl);
+        state.activeTargetType = null;
+        hideElement(menuCardEl);
+        showElement(reticleEl);
+        setCameraStatus(false, 'Arahkan kamera ke gambar menu');
+      });
+    }
+
+    if (logoOrderCloseBtn) {
+      logoOrderCloseBtn.addEventListener('click', () => {
+        state.activeTargetIndex = null;
+        state.activeTargetType = null;
+        hideElement(logoOrderModal);
         showElement(reticleEl);
         setCameraStatus(false, 'Arahkan kamera ke gambar menu');
       });
