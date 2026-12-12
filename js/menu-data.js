@@ -2,7 +2,7 @@
  * Konfigurasi Data Target WebAR NACHOAN (v2)
  * -----------------------------------------
  * Memetakan `targetIndex` (0 - 10) dari `assets/targets/targetsv2.mind` ke aksi AR:
- * - type: 'menu' -> Menampilkan model 3D (.glb) + Kartu Deskripsi 2D Screen-Space
+ * - type: 'menu' -> Menampilkan model 3D (.glb) + Kartu Hologram 3D Spasial di samping model
  * - type: 'logo' -> Tanpa model 3D; menampilkan popup ajakan order ke website Nachoan
  *
  * CATATAN PENUKARAN INDEKS:

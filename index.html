@@ -107,9 +107,9 @@
       </div>
     </header>
 
-    <!-- Area Interaksi & Overlay HUD -->
+    <!-- Area Interaksi & Overlay HUD Minimalis -->
     <main class="hud-viewport">
-      <!-- Layer gesture drag horizontal untuk memutar hologram 3D -->
+      <!-- Layer gesture drag horizontal untuk memutar hologram 3D secara manual -->
       <div
         id="ar-gesture-layer"
         class="ar-gesture-layer"
@@ -128,68 +128,28 @@
         <p class="reticle-hint">Arahkan kamera ke gambar menu</p>
       </div>
 
-      <!-- 2D Screen-Space HUD Card (Anti gepeng & anti miring) -->
-      <section
-        id="menu-card"
-        class="hud-card"
-        aria-labelledby="menu-title"
+      <!-- Tombol Reset Posisi Minimalis (muncul hanya saat menu terdeteksi) -->
+      <button
+        type="button"
+        id="reset-view-btn"
+        class="hud-btn reset-view-btn"
         hidden
       >
-        <div class="card-accent-bar" aria-hidden="true"></div>
-
-        <h2 id="menu-title" class="menu-title"></h2>
-        <p id="menu-description" class="menu-description"></p>
-
-        <div class="card-controls" role="toolbar" aria-label="Kontrol hologram 3D">
-          <button
-            type="button"
-            id="toggle-rotate-btn"
-            class="hud-btn hud-btn-secondary"
-          >
-            <svg
-              class="btn-icon"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M21 12a9 9 0 1 1-3-6.7" />
-              <polyline points="21 3 21 9 15 9" />
-            </svg>
-            <span id="toggle-rotate-label">Jeda Putar</span>
-          </button>
-
-          <div class="zoom-group">
-            <button
-              type="button"
-              id="zoom-out-btn"
-              class="hud-btn hud-btn-icon"
-              aria-label="Perkecil model 3D"
-            >
-              −
-            </button>
-            <button
-              type="button"
-              id="zoom-in-btn"
-              class="hud-btn hud-btn-icon"
-              aria-label="Perbesar model 3D"
-            >
-              +
-            </button>
-          </div>
-
-          <button
-            type="button"
-            id="reset-scan-btn"
-            class="hud-btn hud-btn-primary"
-          >
-            Scan Lain
-          </button>
-        </div>
-      </section>
+        <svg
+          class="reset-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+        <span>Reset Posisi</span>
+      </button>
 
       <!-- Popup Notifikasi Order Website saat scan LogoNachoan1 / LogoNachoan2 -->
       <div
@@ -203,7 +163,7 @@
         <div class="logo-order-card">
           <div class="logo-order-media">
             <img
-              src="./assets/images/LogoNachoan2.png"
+              src="./assets/images/LogoNachoan2_Fiks.png"
               alt="Logo NACHOAN"
               class="logo-order-img"
             />
@@ -248,7 +208,7 @@
       <div class="splash-card">
         <div class="splash-logo-wrap">
           <img
-            src="./assets/images/LogoNachoan2.png"
+            src="./assets/images/LogoNachoan2_Fiks.png"
             alt="Logo NACHOAN"
             class="splash-logo-img"
             fetchpriority="high"

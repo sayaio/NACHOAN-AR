@@ -197,7 +197,7 @@
     inset: 0;
     z-index: 1;
     pointer-events: auto;
-    touch-action: pan-y;
+    touch-action: none;
     cursor: grab;
   }
 
@@ -332,112 +332,7 @@
     white-space: nowrap;
   }
 
-  /* 2D Screen-Space HUD Card (Anti gepeng & anti miring) */
-  .hud-card {
-    position: fixed;
-    bottom: calc(20px + env(safe-area-inset-bottom));
-    left: 50%;
-    transform: translateX(-50%) translateY(0);
-    z-index: 15;
-    box-sizing: border-box;
-    width: calc(100% - 32px);
-    max-width: 440px;
-    height: auto;
-    max-height: min(44dvh, 22rem);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    pointer-events: auto;
-
-    padding: 1rem 1.15rem 1.05rem;
-    border-radius: var(--radius-card);
-    background: var(--color-glass-strong);
-    border: 1px solid var(--color-border-warm);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    box-shadow: var(--shadow-warm);
-
-    display: flex;
-    flex-direction: column;
-    gap: 0.55rem;
-    opacity: 1;
-    transition:
-      display 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-      transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-    transition-behavior: allow-discrete;
-  }
-
-  @starting-style {
-    .hud-card {
-      opacity: 0;
-      transform: translateX(-50%) translateY(22px);
-    }
-  }
-
-  .hud-card:where([hidden], [data-closing]) {
-    opacity: 0;
-    transform: translateX(-50%) translateY(22px);
-  }
-
-  .hud-card[hidden] {
-    display: none;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .hud-card {
-      transform: translateX(-50%) translateY(0);
-      transition-duration: 0.12s;
-    }
-
-    @starting-style {
-      .hud-card {
-        transform: translateX(-50%) translateY(0);
-      }
-    }
-
-    .hud-card:where([hidden], [data-closing]) {
-      transform: translateX(-50%) translateY(0);
-    }
-  }
-
-  .card-accent-bar {
-    inline-size: 2.75rem;
-    block-size: 3.5px;
-    margin-inline: auto;
-    border-radius: var(--radius-pill);
-    background: linear-gradient(90deg, var(--color-crimson), var(--color-amber));
-  }
-
-  .menu-title {
-    font-family: var(--font-display);
-    font-size: clamp(1.18rem, 1rem + 0.8vw, 1.42rem);
-    font-weight: 700;
-    line-height: 1.25;
-    color: var(--color-ink);
-  }
-
-  .menu-description {
-    font-size: 0.88rem;
-    line-height: 1.5;
-    color: var(--color-ink-muted);
-  }
-
-  .card-controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.45rem;
-    padding-block-start: 0.35rem;
-    border-block-start: 1px solid rgba(198, 24, 31, 0.12);
-  }
-
-  .zoom-group {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-  }
-
+  /* Tombol Standar Tema NACHOAN */
   .hud-btn {
     display: inline-flex;
     align-items: center;
@@ -483,26 +378,6 @@
     border-color: var(--color-crimson);
   }
 
-  .hud-btn-secondary.is-paused {
-    border-color: var(--color-amber);
-    color: #9a3412;
-  }
-
-  .hud-btn-icon {
-    min-inline-size: 38px;
-    padding-inline: 0.5rem;
-    background: #ffffff;
-    border: 1px solid rgba(198, 24, 31, 0.2);
-    font-size: 1.05rem;
-    line-height: 1;
-    color: var(--color-ink);
-  }
-
-  .hud-btn-icon:hover:not(:disabled) {
-    background: #fef3c7;
-    border-color: var(--color-amber);
-  }
-
   .hud-btn-primary {
     background: var(--color-crimson);
     border: 1px solid var(--color-crimson-deep);
@@ -514,7 +389,54 @@
     background: var(--color-crimson-deep);
   }
 
-  .btn-icon {
+  /* Tombol Reset Posisi Minimalis di Sudut Bawah */
+  .reset-view-btn {
+    position: fixed;
+    inset-block-end: calc(1.1rem + env(safe-area-inset-bottom));
+    inset-inline-end: calc(1rem + env(safe-area-inset-right));
+    z-index: 15;
+    pointer-events: auto;
+    padding: 0.48rem 0.95rem;
+    background: var(--color-glass);
+    border: 1px solid var(--color-border-warm);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--shadow-warm);
+    color: var(--color-ink);
+    opacity: 0.92;
+    translate: 0 0;
+    transition:
+      display 0.25s ease,
+      opacity 0.25s ease,
+      translate 0.25s ease,
+      background-color 0.2s ease,
+      border-color 0.2s ease;
+    transition-behavior: allow-discrete;
+  }
+
+  @starting-style {
+    .reset-view-btn {
+      opacity: 0;
+      translate: 0 12px;
+    }
+  }
+
+  .reset-view-btn:where([hidden], [data-closing]) {
+    opacity: 0;
+    translate: 0 12px;
+  }
+
+  .reset-view-btn[hidden] {
+    display: none;
+  }
+
+  .reset-view-btn:hover:not(:disabled) {
+    opacity: 1;
+    background: var(--color-glass-strong);
+    border-color: var(--color-crimson);
+  }
+
+  .reset-icon {
     inline-size: 0.92rem;
     block-size: 0.92rem;
     color: var(--color-crimson);
