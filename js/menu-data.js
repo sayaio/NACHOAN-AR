@@ -1,14 +1,10 @@
 /**
- * Konfigurasi Data Target WebAR NACHOAN (v2)
- * -----------------------------------------
- * Memetakan `targetIndex` (0 - 10) dari `assets/targets/targetsv2.mind` ke aksi AR:
- * - type: 'menu' -> Menampilkan model 3D (.glb) + Kartu Hologram 3D Spasial di samping model
- * - type: 'logo' -> Tanpa model 3D; menampilkan popup ajakan order ke website Nachoan
- *
- * CATATAN PENUKARAN INDEKS:
- * Jika urutan target di dalam `targetsv2.mind` berubah (misalnya tersortir alfabetis
- * saat compile di MindAR Studio / Windows Explorer), cukup ubah angka `targetIndex`
- * di bawah ini sesuai urutan target pada file `.mind` Anda, lalu muat ulang halaman.
+ * Konfigurasi Data Target WebAR NACHOAN (Final Targets)
+ * ----------------------------------------------------
+ * Memetakan `targetIndex` (0 - 6) dari `assets/targets/finaltargets.mind` ke aksi AR:
+ * - type: 'menu'  -> Menampilkan model 3D (.glb) + Kartu Hologram 3D Spasial di samping model
+ * - type: 'logo'  -> Tanpa model 3D; menampilkan popup ajakan order ke website Nachoan
+ * - type: 'combo' -> Bergantian setiap 5 detik menampilkan beberapa menu 3D + kartu hologram
  */
 
 (function attachMenuData(global) {
@@ -17,15 +13,8 @@
   const ORDER_WEBSITE_URL = 'https://nachoan.vercel.app/';
 
   const MENU_DEFINITIONS = {
-    beefyNacho: {
-      type: 'menu',
-      modelId: 'model-beefy-nacho',
-      modelPath: 'assets/models/BeefyNacho_v2.glb',
-      name: 'Beefy Nacho',
-      description:
-        'Tortila cone dengan isian daging sapi berbumbu saus bolognese yang gurih, dilengkapi keju yang menggugah selera.',
-    },
     cheezyCorn: {
+      id: 'cheezyCorn',
       type: 'menu',
       modelId: 'model-cheezy-corn',
       modelPath: 'assets/models/CheezyCorn.glb',
@@ -34,6 +23,7 @@
         'Tortila cone dengan isian jagung manis, saus keju creamy, dan lelehan keju yang memberikan perpaduan rasa gurih dan creamy.',
     },
     chocoNanaCheese: {
+      id: 'chocoNanaCheese',
       type: 'menu',
       modelId: 'model-choco-nana',
       modelPath: 'assets/models/ChocoNanaCheese.glb',
@@ -42,6 +32,7 @@
         'Tortila cone berisi potongan pisang manis, saus cokelat yang lezat, dan perpaduan keju yang menciptakan sensasi manis dan gurih.',
     },
     chickyMentai: {
+      id: 'chickyMentai',
       type: 'menu',
       modelId: 'model-chiky-mentai',
       modelPath: 'assets/models/ChikyMentai.glb',
@@ -50,6 +41,7 @@
         'Tortila cone dengan isian daging ayam berbumbu yang gurih, dipadukan dengan saus mentai creamy untuk menambah kelezatan di setiap gigitan.',
     },
     blueBloom: {
+      id: 'blueBloom',
       type: 'menu',
       modelId: 'model-blue-bloom',
       modelPath: 'assets/models/BlueBoom.glb',
@@ -57,7 +49,17 @@
       description:
         'Minuman segar berbahan dasar air bunga telang yang memberikan warna biru alami, dipadukan dengan soda dan perasan lemon segar untuk menghasilkan perpaduan rasa manis, asam, dan menyegarkan di setiap tegukan.',
     },
+    beefyNacho: {
+      id: 'beefyNacho',
+      type: 'menu',
+      modelId: 'model-beefy-nacho',
+      modelPath: 'assets/models/BeefyNacho_v2.glb',
+      name: 'Beefy Nacho',
+      description:
+        'Tortila cone dengan isian daging sapi berbumbu saus bolognese yang gurih, dilengkapi keju yang menggugah selera.',
+    },
     nachoanLogo: {
+      id: 'nachoanLogo',
       type: 'logo',
       title: 'Lapar? Pesan NACHOAN Sekarang!',
       message:
@@ -68,75 +70,56 @@
   };
 
   /**
-   * Daftar pemetaan 11 target MindAR (targetIndex 0..10).
-   * Ubah nilai `targetIndex` di masing-masing objek bila urutan compile `.mind` berbeda.
+   * Daftar pemetaan 7 target MindAR (`finaltargets.mind`, targetIndex 0..6).
    */
   const AR_TARGETS = [
-    // targetIndex 0 -> Nama target di .mind: BeefyNacho1
+    // Image 1 -> targetIndex 0: Cheezy Corn
     {
       targetIndex: 0,
-      targetName: 'BeefyNacho1',
-      ...MENU_DEFINITIONS.beefyNacho,
+      targetName: 'CheezyCorn',
+      ...MENU_DEFINITIONS.cheezyCorn,
     },
-    // targetIndex 1 -> Nama target di .mind: BeefyNacho2
+    // Image 2 -> targetIndex 1: Choco Nana Cheese
     {
       targetIndex: 1,
-      targetName: 'BeefyNacho2',
-      ...MENU_DEFINITIONS.beefyNacho,
+      targetName: 'ChocoNanaCheese',
+      ...MENU_DEFINITIONS.chocoNanaCheese,
     },
-    // targetIndex 2 -> Nama target di .mind: CheezyCorn1
+    // Image 3 -> targetIndex 2: Chicky Mentai
     {
       targetIndex: 2,
-      targetName: 'CheezyCorn1',
-      ...MENU_DEFINITIONS.cheezyCorn,
+      targetName: 'ChickyMentai',
+      ...MENU_DEFINITIONS.chickyMentai,
     },
-    // targetIndex 3 -> Nama target di .mind: CheezyCorn2
+    // Image 4 -> targetIndex 3: Blue Bloom 🦋
     {
       targetIndex: 3,
-      targetName: 'CheezyCorn2',
-      ...MENU_DEFINITIONS.cheezyCorn,
-    },
-    // targetIndex 4 -> Nama target di .mind: ChocoNanaCheese1
-    {
-      targetIndex: 4,
-      targetName: 'ChocoNanaCheese1',
-      ...MENU_DEFINITIONS.chocoNanaCheese,
-    },
-    // targetIndex 5 -> Nama target di .mind: ChocoNanaCheese2
-    {
-      targetIndex: 5,
-      targetName: 'ChocoNanaCheese2',
-      ...MENU_DEFINITIONS.chocoNanaCheese,
-    },
-    // targetIndex 6 -> Nama target di .mind: ChikyMentai1
-    {
-      targetIndex: 6,
-      targetName: 'ChikyMentai1',
-      ...MENU_DEFINITIONS.chickyMentai,
-    },
-    // targetIndex 7 -> Nama target di .mind: ChickyMentai2
-    {
-      targetIndex: 7,
-      targetName: 'ChickyMentai2',
-      ...MENU_DEFINITIONS.chickyMentai,
-    },
-    // targetIndex 8 -> Nama target di .mind: BlueBoom1
-    {
-      targetIndex: 8,
-      targetName: 'BlueBoom1',
+      targetName: 'BlueBloom',
       ...MENU_DEFINITIONS.blueBloom,
     },
-    // targetIndex 9 -> Nama target di .mind: LogoNachoan1 (Tanpa AR 3D -> Notif Order Web)
+    // Image 5 -> targetIndex 4: Beefy Nacho
     {
-      targetIndex: 9,
-      targetName: 'LogoNachoan1',
+      targetIndex: 4,
+      targetName: 'BeefyNacho',
+      ...MENU_DEFINITIONS.beefyNacho,
+    },
+    // Image 6 -> targetIndex 5: Logo Nachoan (Tanpa AR 3D -> Popup Order Web)
+    {
+      targetIndex: 5,
+      targetName: 'LogoNachoan',
       ...MENU_DEFINITIONS.nachoanLogo,
     },
-    // targetIndex 10 -> Nama target di .mind: LogoNachoan2 (Tanpa AR 3D -> Notif Order Web)
+    // Image 7 -> targetIndex 6: Combo Showcase (Beefy Nacho ↔ Choco Nana Cheese per 5 detik)
     {
-      targetIndex: 10,
-      targetName: 'LogoNachoan2',
-      ...MENU_DEFINITIONS.nachoanLogo,
+      targetIndex: 6,
+      targetName: 'ComboShowcase',
+      type: 'combo',
+      name: 'Combo Showcase (Beefy Nacho ↔ Choco Nana Cheese)',
+      intervalMs: 5000,
+      items: [
+        MENU_DEFINITIONS.beefyNacho,
+        MENU_DEFINITIONS.chocoNanaCheese,
+      ],
     },
   ];
 
@@ -144,8 +127,14 @@
     AR_TARGETS.map((item) => [item.targetIndex, item])
   );
 
+  const MENU_BY_ID = new Map(
+    Object.values(MENU_DEFINITIONS)
+      .filter((item) => item.type === 'menu' && item.id)
+      .map((item) => [item.id, item])
+  );
+
   /**
-   * Mengambil konfigurasi target (menu atau logo) berdasarkan targetIndex MindAR.
+   * Mengambil konfigurasi target (menu, combo, atau logo) berdasarkan targetIndex MindAR.
    * @param {number|string} targetIndex
    * @returns {object|null}
    */
@@ -154,8 +143,20 @@
     return TARGET_BY_INDEX.get(parsedIndex) ?? null;
   }
 
+  /**
+   * Mengambil definisi item menu berdasarkan id unik menu.
+   * @param {string} menuId
+   * @returns {object|null}
+   */
+  function getMenuById(menuId) {
+    return MENU_BY_ID.get(menuId) ?? null;
+  }
+
   global.AR_TARGETS = AR_TARGETS;
-  global.MENU_ITEMS = AR_TARGETS.filter((item) => item.type === 'menu');
+  global.MENU_ITEMS = AR_TARGETS.filter(
+    (item) => item.type === 'menu' || item.type === 'combo'
+  );
   global.getTargetByIndex = getTargetByIndex;
   global.getMenuByTargetIndex = getTargetByIndex;
+  global.getMenuById = getMenuById;
 })(window);

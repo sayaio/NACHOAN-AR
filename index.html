@@ -30,7 +30,7 @@
       <a-scene
         id="ar-scene"
         nachoan-targets
-        mindar-image="imageTargetSrc: ./assets/targets/targetsv2.mind; autoStart: true; uiScanning: no; uiLoading: no; filterMinCF: 0.0001; filterBeta: 0.001;"
+        mindar-image="imageTargetSrc: ./assets/targets/finaltargets.mind; autoStart: true; uiScanning: no; uiLoading: no; filterMinCF: 0.0001; filterBeta: 0.001;"
         color-space="sRGB"
         renderer="colorManagement: true, physicallyCorrectLights"
         vr-mode-ui="enabled: false"
@@ -81,6 +81,8 @@
         ></a-light>
 
         <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+        <!-- 7 entitas <a-entity mindar-image-target="targetIndex: 0..6"> di-render oleh komponen nachoan-targets -->
       </a-scene>
     </div>
 
@@ -151,7 +153,7 @@
         <span>Reset Posisi</span>
       </button>
 
-      <!-- Popup Notifikasi Order Website saat scan LogoNachoan1 / LogoNachoan2 -->
+      <!-- Popup Notifikasi Order Website saat scan Logo Nachoan (targetIndex: 5) -->
       <div
         id="logo-order-modal"
         class="logo-order-backdrop"

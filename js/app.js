@@ -1,10 +1,11 @@
 /**
- * Logika Utama WebAR Hologram Food Menu NACHOAN (v2)
- * -------------------------------------------------
+ * Logika Utama WebAR Hologram Food Menu NACHOAN (Final Targets)
+ * ------------------------------------------------------------
  * - `auto-normalize`: Menyeragamkan skala & memusatkan titik tumpu semua model .glb
  * - `hologram-info-card`: Merender judul (56px) & deskripsi (36px) ke <canvas> 1024x680 (1.5:1)
  *   menjadi THREE.CanvasTexture pada <a-plane> 0.84x0.56 yang smooth mengikuti orientasi kamera (billboard)
- * - `nachoan-targets`: Membangun entitas target MindAR (0..10) secara otomatis dari `AR_TARGETS`
+ * - `nachoan-targets`: Membangun entitas target MindAR (0..6) secara otomatis dari `AR_TARGETS`,
+ *   termasuk Combo Showcase (`targetIndex: 6`) yang bergantian setiap 5 detik
  * - Kontrol Gestur Penuh: 1 jari / mouse drag bebas 360° (sumbu X & Y), 2 jari pinch / wheel zoom (0.5x - 2.5x),
  *   jeda otomatis auto-rotasi saat disentuh, reset otomatis pada targetLost, dan tombol "Reset Posisi"
  */
@@ -267,12 +268,7 @@
     }
   }
 
-  /**
-   * Membangun sibling grup model makanan (kiri) + connector + kartu hologram 3D (kanan).
-   * Kartu deskripsi berada di luar wrapper skala/rotasi model makanan agar selalu 1:1 anti-gepeng.
-   */
-  function populateMenuTargetEntity(targetEl, targetConfig) {
-    // 1. Grup Model Makanan/Minuman + Cincin Proyeksi Hologram (di sebelah kiri)
+  function createHologramStageScaffold() {
     const modelGroup = document.createElement('a-entity');
     modelGroup.className = 'hologram-model-group';
     modelGroup.setAttribute('position', '-0.22 0 0.05');
@@ -335,11 +331,6 @@
       'property: rotation; from: 0 0 0; to: 0 360 0; dur: 12000; easing: linear; loop: true'
     );
 
-    const modelEl = document.createElement('a-entity');
-    modelEl.setAttribute('gltf-model', `#${targetConfig.modelId}`);
-    modelEl.setAttribute('auto-normalize', `targetSize: ${DEFAULT_MODEL_SIZE}`);
-
-    spinEl.appendChild(modelEl);
     manualEl.appendChild(spinEl);
     floatEl.appendChild(manualEl);
 
@@ -349,7 +340,6 @@
     stageEl.appendChild(floatEl);
     modelGroup.appendChild(stageEl);
 
-    // 2. Garis tipis penghubung antara dasar hologram makanan & tepi kiri kartu deskripsi
     const connectorEl = document.createElement('a-plane');
     connectorEl.className = 'hologram-connector';
     connectorEl.setAttribute('position', '0.125 0.04 0.065');
@@ -361,26 +351,86 @@
       'color: #f59e0b; shader: flat; opacity: 0.85; transparent: true; side: double; depthWrite: false;'
     );
 
-    // 3. Sibling Panel Kartu Deskripsi Hologram 3D (width 0.84 x height 0.56, rasio 1.5:1)
+    return { modelGroup, spinEl, connectorEl };
+  }
+
+  function createMenuModelEntity(menuItem, isVisible = true, comboSlotIndex = null) {
+    const modelEl = document.createElement('a-entity');
+    modelEl.setAttribute('gltf-model', `#${menuItem.modelId}`);
+    modelEl.setAttribute('auto-normalize', `targetSize: ${DEFAULT_MODEL_SIZE}`);
+    if (comboSlotIndex !== null) {
+      modelEl.className = 'combo-model';
+      modelEl.setAttribute('data-combo-slot', String(comboSlotIndex));
+    }
+    modelEl.setAttribute('visible', String(isVisible));
+    return modelEl;
+  }
+
+  function createInfoCardPlane(
+    targetIndex,
+    menuItem,
+    isVisible = true,
+    comboSlotIndex = null
+  ) {
     const infoCardPlane = document.createElement('a-plane');
-    infoCardPlane.className = 'hologram-info-plane';
+    infoCardPlane.className =
+      comboSlotIndex !== null
+        ? 'hologram-info-plane combo-card'
+        : 'hologram-info-plane';
+    if (comboSlotIndex !== null) {
+      infoCardPlane.setAttribute('data-combo-slot', String(comboSlotIndex));
+    }
     infoCardPlane.setAttribute('position', '0.56 0.08 0.08');
     infoCardPlane.setAttribute('rotation', '0 0 0');
     infoCardPlane.setAttribute('width', '0.84');
     infoCardPlane.setAttribute('height', '0.56');
     infoCardPlane.setAttribute('scale', '1 1 1');
+    infoCardPlane.setAttribute('visible', String(isVisible));
     infoCardPlane.setAttribute(
       'material',
       'transparent: true; side: double; depthWrite: false;'
     );
     infoCardPlane.setAttribute(
       'hologram-info-card',
-      `targetIndex: ${targetConfig.targetIndex}`
+      `targetIndex: ${targetIndex}; menuId: ${menuItem.id || ''}`
     );
+    return infoCardPlane;
+  }
+
+  /**
+   * Membangun grup model makanan (kiri) + connector + kartu hologram 3D (kanan).
+   * Mendukung target tunggal ('menu') maupun target bergantian ('combo').
+   */
+  function populateMenuTargetEntity(targetEl, targetConfig) {
+    const isCombo = targetConfig.type === 'combo';
+    const items =
+      isCombo && Array.isArray(targetConfig.items)
+        ? targetConfig.items
+        : [targetConfig];
+
+    const { modelGroup, spinEl, connectorEl } = createHologramStageScaffold();
+
+    items.forEach((item, index) => {
+      const isInitialVisible = index === 0;
+      const slotIndex = isCombo ? index : null;
+      spinEl.appendChild(createMenuModelEntity(item, isInitialVisible, slotIndex));
+    });
 
     targetEl.appendChild(modelGroup);
     targetEl.appendChild(connectorEl);
-    targetEl.appendChild(infoCardPlane);
+
+    items.forEach((item, index) => {
+      const isInitialVisible = index === 0;
+      const slotIndex = isCombo ? index : null;
+      targetEl.appendChild(
+        createInfoCardPlane(
+          targetConfig.targetIndex,
+          item,
+          isInitialVisible,
+          slotIndex
+        )
+      );
+    });
   }
 
   if (typeof AFRAME !== 'undefined') {
@@ -456,6 +506,7 @@
       AFRAME.registerComponent('hologram-info-card', {
         schema: {
           targetIndex: { type: 'int', default: 0 },
+          menuId: { type: 'string', default: '' },
         },
 
         init() {
@@ -480,7 +531,9 @@
 
         renderCardTexture() {
           if (typeof THREE === 'undefined') return;
-          const menu = window.getTargetByIndex?.(this.data.targetIndex);
+          const menu = this.data.menuId
+            ? window.getMenuById?.(this.data.menuId)
+            : window.getTargetByIndex?.(this.data.targetIndex);
           if (!menu || menu.type !== 'menu') return;
 
           drawHologramInfoCanvas(this.canvas, menu);
@@ -519,7 +572,7 @@
 
         tick() {
           const isVisible = Boolean(
-            this.targetEntity?.object3D?.visible
+            this.targetEntity?.object3D?.visible && this.el.object3D?.visible
           );
           if (!isVisible) {
             this.wasVisible = false;
@@ -556,7 +609,7 @@
     }
 
     /**
-     * Komponen `nachoan-targets`: mendaftarkan seluruh target MindAR (0..10)
+     * Komponen `nachoan-targets`: mendaftarkan seluruh target MindAR (0..6)
      * secara sinkron dari `window.AR_TARGETS` sebelum MindAR mulai melacak.
      */
     if (!AFRAME.components['nachoan-targets']) {
@@ -578,7 +631,10 @@
               `targetIndex: ${targetConfig.targetIndex}`
             );
 
-            if (targetConfig.type === 'menu') {
+            if (
+              targetConfig.type === 'menu' ||
+              targetConfig.type === 'combo'
+            ) {
               populateMenuTargetEntity(targetEl, targetConfig);
             }
 
@@ -680,6 +736,11 @@
       zoomScale: 1,
       isAutoRotatePaused: prefersReducedMotion,
 
+      // Combo showcase alternating state (targetIndex: 6)
+      comboTargetIndex: null,
+      comboActiveSlot: 0,
+      comboIntervalId: null,
+
       // Touch state (1-finger drag & 2-finger pinch)
       touchMode: null,
       lastTouchX: 0,
@@ -694,10 +755,14 @@
       lastMouseY: 0,
     };
 
+    function isInteractive3DType(targetType) {
+      return targetType === 'menu' || targetType === 'combo';
+    }
+
     function getActiveMenuEntities() {
       if (
         state.activeTargetIndex === null ||
-        state.activeTargetType !== 'menu'
+        !isInteractive3DType(state.activeTargetType)
       ) {
         return null;
       }
@@ -792,6 +857,76 @@
         });
     }
 
+    function setComboSlotVisibility(targetIndex, slotIndex) {
+      const targetEl = document.querySelector(
+        `.ar-target[data-target-index="${targetIndex}"]`
+      );
+      if (!targetEl) return;
+
+      const updateSlotElements = (selector) => {
+        targetEl.querySelectorAll(selector).forEach((el) => {
+          const idx = Number(el.getAttribute('data-combo-slot'));
+          const isSlotActive = idx === slotIndex;
+          el.setAttribute('visible', isSlotActive);
+          if (el.object3D) {
+            el.object3D.visible = isSlotActive;
+          }
+        });
+      };
+
+      updateSlotElements('.combo-model');
+      updateSlotElements('.combo-card');
+    }
+
+    function clearComboInterval() {
+      if (state.comboIntervalId !== null) {
+        window.clearInterval(state.comboIntervalId);
+        state.comboIntervalId = null;
+      }
+    }
+
+    function stopComboShowcase(targetIndex = state.comboTargetIndex) {
+      clearComboInterval();
+      if (targetIndex !== null && targetIndex !== undefined) {
+        setComboSlotVisibility(targetIndex, 0);
+      }
+      state.comboTargetIndex = null;
+      state.comboActiveSlot = 0;
+    }
+
+    function startComboShowcase(targetIndex, targetData) {
+      stopComboShowcase(targetIndex);
+
+      const items = Array.isArray(targetData?.items) ? targetData.items : [];
+      if (items.length === 0) return;
+
+      const intervalMs = Number(targetData.intervalMs) || 5000;
+      state.comboTargetIndex = targetIndex;
+      state.comboActiveSlot = 0;
+
+      // 0-5 detik pertama: Beefy Nacho tampil, Choco Nana Cheese disembunyikan (visible="false")
+      setComboSlotVisibility(targetIndex, 0);
+      setCameraStatus(true, `${items[0].name} Terdeteksi`);
+
+      if (items.length <= 1) return;
+
+      state.comboIntervalId = window.setInterval(() => {
+        if (state.activeTargetIndex !== targetIndex) {
+          stopComboShowcase(targetIndex);
+          return;
+        }
+
+        const nextSlot = (state.comboActiveSlot + 1) % items.length;
+        state.comboActiveSlot = nextSlot;
+        setComboSlotVisibility(targetIndex, nextSlot);
+
+        const activeItem = items[nextSlot];
+        if (activeItem) {
+          setCameraStatus(true, `${activeItem.name} Terdeteksi`);
+        }
+      }, intervalMs);
+    }
+
     function renderLogoOrderPopup(targetData) {
       if (!targetData) return;
       if (logoOrderTitle) logoOrderTitle.textContent = targetData.title;
@@ -802,9 +937,34 @@
       }
     }
 
+    function closeLogoOrderPopup() {
+      if (!logoOrderModal || logoOrderModal.hidden) return;
+      if (state.activeTargetType === 'logo') {
+        state.activeTargetIndex = null;
+        state.activeTargetType = null;
+      }
+      hideElement(logoOrderModal);
+      if (state.activeTargetIndex === null) {
+        showElement(reticleEl);
+        setCameraStatus(false, 'Arahkan kamera ke gambar menu');
+      }
+    }
+
     function handleTargetFound(targetIndex) {
       const targetData = window.getTargetByIndex?.(targetIndex);
       if (!targetData) return;
+
+      // Bersihkan timer combo & transformasi target sebelumnya bila berpindah marker langsung
+      if (state.comboTargetIndex !== null) {
+        stopComboShowcase(state.comboTargetIndex);
+      }
+      if (
+        state.activeTargetIndex !== null &&
+        state.activeTargetIndex !== targetIndex &&
+        isInteractive3DType(state.activeTargetType)
+      ) {
+        resetTargetTransform(state.activeTargetIndex);
+      }
 
       state.activeTargetIndex = targetIndex;
       state.activeTargetType = targetData.type;
@@ -815,20 +975,40 @@
         renderLogoOrderPopup(targetData);
         showElement(logoOrderModal);
         setCameraStatus(true, 'Logo NACHOAN Terdeteksi');
+        logoOrderCta?.focus({ preventScroll: true });
         return;
       }
 
-      // Target menu: reset ke posisi awal bersih, tutup popup logo jika terbuka, munculkan tombol Reset Posisi
+      // Target menu / combo: reset posisi awal bersih, tutup popup logo jika terbuka, munculkan tombol Reset Posisi
       hideElement(logoOrderModal);
       hideElement(reticleEl);
       resetTargetTransform(targetIndex);
+      if (targetData.type === 'combo') {
+        startComboShowcase(targetIndex, targetData);
+      } else {
+        setCameraStatus(true, `${targetData.name} Terdeteksi`);
+      }
       showElement(resetViewBtn);
-      setCameraStatus(true, `${targetData.name} Terdeteksi`);
       syncReducedMotionAnimations();
     }
 
     function handleTargetLost(targetIndex) {
-      if (state.activeTargetIndex !== targetIndex) return;
+      const targetData = window.getTargetByIndex?.(targetIndex);
+
+      // Wajib hentikan interval & kembalikan ke state awal Beefy Nacho saat target 6 hilang
+      if (
+        targetData?.type === 'combo' ||
+        state.comboTargetIndex === targetIndex
+      ) {
+        stopComboShowcase(targetIndex);
+      }
+
+      if (state.activeTargetIndex !== targetIndex) {
+        if (targetData && isInteractive3DType(targetData.type)) {
+          resetTargetTransform(targetIndex);
+        }
+        return;
+      }
 
       // Biarkan popup order logo tetap terbuka sampai tombol Tutup ditekan
       if (
@@ -842,7 +1022,7 @@
       }
 
       // Kembalikan rotasi & skala model ke posisi normal awal saat marker hilang
-      if (state.activeTargetType === 'menu') {
+      if (isInteractive3DType(state.activeTargetType)) {
         resetTargetTransform(targetIndex);
       }
 
@@ -874,6 +1054,7 @@
       });
 
       sceneEl.addEventListener('arError', () => {
+        stopComboShowcase();
         if (loadingOverlay) {
           loadingOverlay.classList.add('has-error');
         }
@@ -900,7 +1081,7 @@
       gestureLayer.addEventListener(
         'touchstart',
         (event) => {
-          if (state.activeTargetType !== 'menu') return;
+          if (!isInteractive3DType(state.activeTargetType)) return;
           event.preventDefault();
 
           if (event.touches.length === 1) {
@@ -923,7 +1104,7 @@
       gestureLayer.addEventListener(
         'touchmove',
         (event) => {
-          if (state.activeTargetType !== 'menu') return;
+          if (!isInteractive3DType(state.activeTargetType)) return;
           event.preventDefault();
 
           if (event.touches.length === 1 && state.touchMode === 'rotate') {
@@ -976,7 +1157,7 @@
       gestureLayer.addEventListener('mousedown', (event) => {
         if (
           event.button !== 0 ||
-          state.activeTargetType !== 'menu' ||
+          !isInteractive3DType(state.activeTargetType) ||
           Date.now() - state.lastTouchEndTime < 400
         ) {
           return;
@@ -988,7 +1169,12 @@
       });
 
       window.addEventListener('mousemove', (event) => {
-        if (!state.isMouseDragging || state.activeTargetType !== 'menu') return;
+        if (
+          !state.isMouseDragging ||
+          !isInteractive3DType(state.activeTargetType)
+        ) {
+          return;
+        }
         const deltaX = event.clientX - state.lastMouseX;
         const deltaY = event.clientY - state.lastMouseY;
         state.lastMouseX = event.clientX;
@@ -1006,7 +1192,7 @@
       gestureLayer.addEventListener(
         'wheel',
         (event) => {
-          if (state.activeTargetType !== 'menu') return;
+          if (!isInteractive3DType(state.activeTargetType)) return;
           event.preventDefault();
           const zoomDelta = -event.deltaY * 0.0012;
           applyUniformScale(state.zoomScale + zoomDelta);
@@ -1015,12 +1201,12 @@
       );
     }
 
-    // Tombol Reset Posisi (hanya muncul saat menu aktif)
+    // Tombol Reset Posisi (hanya muncul saat menu/combo aktif)
     if (resetViewBtn) {
       resetViewBtn.addEventListener('click', () => {
         if (
           state.activeTargetIndex === null ||
-          state.activeTargetType !== 'menu'
+          !isInteractive3DType(state.activeTargetType)
         ) {
           return;
         }
@@ -1029,13 +1215,30 @@
     }
 
     if (logoOrderCloseBtn) {
-      logoOrderCloseBtn.addEventListener('click', () => {
-        state.activeTargetIndex = null;
-        state.activeTargetType = null;
-        hideElement(logoOrderModal);
-        showElement(reticleEl);
-        setCameraStatus(false, 'Arahkan kamera ke gambar menu');
+      logoOrderCloseBtn.addEventListener('click', closeLogoOrderPopup);
+    }
+
+    if (logoOrderModal) {
+      let pressedBackdrop = false;
+      logoOrderModal.addEventListener('pointerdown', (event) => {
+        pressedBackdrop = event.target === logoOrderModal;
+      });
+      logoOrderModal.addEventListener('pointerup', (event) => {
+        if (pressedBackdrop && event.target === logoOrderModal) {
+          closeLogoOrderPopup();
+        }
+        pressedBackdrop = false;
       });
     }
+
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && logoOrderModal && !logoOrderModal.hidden) {
+        closeLogoOrderPopup();
+      }
+    });
+
+    window.addEventListener('pagehide', () => {
+      stopComboShowcase();
+    });
   });
 })();
